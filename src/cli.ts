@@ -12,6 +12,7 @@ const OUT = process.env.RP_OUT ?? "docs/v1";
 export const ATTRIBUTION = [
   "Map data © OpenStreetMap contributors (ODbL)",
   "3D building data © 3DBAG by tudelft3d and 3DGI (CC BY 4.0)",
+  "Aerial photos © Beeldmateriaal.nl (CC BY 4.0)",
 ];
 
 interface Area { name: string; region: string; lat: number; lon: number; radiusM: number }
@@ -46,13 +47,13 @@ async function main() {
       if (cmd === "fetch") continue;
       writeFileSync(`${OUT}/tiles/${t.id}.json`, JSON.stringify({ format: FORMAT, tile: t.id, attribution: ATTRIBUTION, buildings }));
       if (!index.tiles.includes(t.id)) index.tiles.push(t.id);
-      console.log(`  ${t.id}: ${s.osm} OSM, matched ${s.matchedRef}+${s.matchedOverlap}, shapes ${JSON.stringify(s.shapes)}, conf ${s.avgConfidence}, ${s.ms} ms`);
+      console.log(`  ${t.id}: ${s.osm} OSM, matched ${s.matchedRef}+${s.matchedOverlap}, shapes ${JSON.stringify(s.shapes)}, colours ${s.withColour}, conf ${s.avgConfidence}, ${s.ms} ms`);
     }
-    const sum = (k: "osm" | "matchedRef" | "matchedOverlap" | "withShape" | "ms") => stats.reduce((x, s) => x + s[k], 0);
+    const sum = (k: "osm" | "matchedRef" | "matchedOverlap" | "withShape" | "withColour" | "ms") => stats.reduce((x, s) => x + s[k], 0);
     const matched = sum("matchedRef") + sum("matchedOverlap");
     metrics[a.name] = {
       tiles: tiles.length, buildings: sum("osm"), matchedPct: pct(matched, sum("osm")), matchedByRefPct: pct(sum("matchedRef"), sum("osm")),
-      realRoofShapePct: pct(sum("withShape"), sum("osm")), avgConfidence: Math.round((stats.reduce((x, s) => x + s.avgConfidence * (s.matchedRef + s.matchedOverlap), 0) / Math.max(1, matched)) * 100) / 100,
+      realRoofShapePct: pct(sum("withShape"), sum("osm")), roofColourPct: pct(sum("withColour"), sum("osm")), avgConfidence: Math.round((stats.reduce((x, s) => x + s.avgConfidence * (s.matchedRef + s.matchedOverlap), 0) / Math.max(1, matched)) * 100) / 100,
       shapes: stats.reduce((acc, s) => { for (const [k, v] of Object.entries(s.shapes)) acc[k] = (acc[k] ?? 0) + v; return acc; }, {} as Record<string, number>),
       processingS: Math.round(sum("ms") / 100) / 10,
     };

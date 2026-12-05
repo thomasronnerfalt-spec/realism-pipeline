@@ -79,3 +79,31 @@ describe("world tiles", () => {
     expect(n).toBeLessThanOrEqual(16);
   });
 });
+
+describe("roof colours", () => {
+  it("Lab round trip and palette snapping", async () => {
+    const { toLab, fromLab, snapToPalette } = await import("../src/aerial");
+    for (const c of [[181, 96, 63], [60, 65, 72], [220, 218, 212]] as [number, number, number][]) {
+      const back = fromLab(toLab(c));
+      back.forEach((v, i) => expect(Math.abs(v - c[i]!)).toBeLessThanOrEqual(1));
+    }
+    expect(snapToPalette([175, 100, 70])).toBe("#b5603f"); // weathered terracotta
+    expect(snapToPalette([70, 72, 78])).toMatch(/#(45494f|3e4148|55585e)/); // dark grey tiles/zinc
+    expect(snapToPalette([165, 166, 162])).toBe("#a3a5a3"); // bitumen/gravel flat roof
+  });
+});
+
+describe("aerial white balance", () => {
+  it("removes the flat-roof colour cast before snapping, so dull red tiles become tile tones", async () => {
+    const { castOf, correctedColour, toLab } = await import("../src/aerial");
+    const flats = Array.from({ length: 20 }, (_, i) => [45 + i, -4.8, 2.4] as [number, number, number]);
+    const cast = castOf(flats);
+    expect(cast[0]).toBeCloseTo(-4.8); expect(cast[1]).toBeCloseTo(2.4);
+    // a dull, slightly green-shifted red-brown tile roof as seen from the air
+    const tile = toLab([128, 112, 98]);
+    expect(["#b5603f", "#c97350", "#9a4a34", "#7a3b2e", "#6e5446", "#8a7060"]).toContain(correctedColour(tile, cast));
+    // a neutral roof under the same cast stays grey
+    expect(["#666c74", "#55585e", "#80858b", "#45494f"]).toContain(correctedColour([45, -4.8, 2.4], cast));
+    expect(castOf(flats.slice(0, 5))).toEqual([0, 0]);
+  });
+});

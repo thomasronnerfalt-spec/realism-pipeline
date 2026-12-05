@@ -19,3 +19,22 @@
   (shape, direction, heights, build year) so the two never disagree. Build year is exported for later era rules.
 - **Render only in the game.** The enrichment never touches the grid, heights used by mapgen, or the simulation, so
   gameplay, bots and replays are identical with or without it.
+
+## P3 – roof colours from aerial photos (2026-12-05)
+
+- **PDOK "Actueel_ortho25" WMTS, level 13 (0.42 m/px)**, not the 8 cm imagery: a roof colour needs tens of pixels,
+  not detail, and 0.42 m keeps the download small (≈ 350 tiles of 256 px for both pilot areas, cached).
+  Licence checked in the NGR metadata (CC BY 4.0, credit "Beeldmateriaal.nl", no use conditions).
+- **Footprint shrunk by 1 m, shadows (luma < 38) and vegetation dropped, per-channel Lab median.** Edges mix in walls,
+  gutters and street; the median shrugs off skylights, solar panels and chimneys.
+- **White balance per tile:** the photos carry a slight green/cyan cast (median a* ≈ −5 on bitumen roofs), which
+  made every red tile roof snap to grey. Each tile measures the cast as the median a*/b* of its flat roofs (mostly
+  neutral bitumen/gravel; ignored if fewer than 15 or implausibly strong), removes it and doubles the chroma (aerial
+  colours are dull) before snapping. Checked against crops in `docs/report/img/colour-check-utrecht.png`.
+- **Snapped to a 16-tone toy roof palette** (tiles, greys/zinc, bitumen/gravel, copper green, sedum) instead of the
+  raw colour: aerial colours are dull and shadowed, and the game's look is soft and saturated. The raw median is only
+  used to choose the tone. Records below colour confidence 0.4 get no colour; the game uses ≥ 0.5.
+- **Flat-roof check:** 37 % of matched buildings are classed flat. An aerial mosaic of the largest flats and of the
+  doubtful ones (10–30 % sloped area, large and small, in `docs/report/img/flat-check-*.png`) shows they really are
+  flat: big blocks, and canal houses whose narrow pitched/mansard front is a small part of a flat roof behind. The
+  < 30 % rule stays; such a front is too small to model as its own roof in the game.

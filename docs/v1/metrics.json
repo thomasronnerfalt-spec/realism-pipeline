@@ -5,6 +5,7 @@
     "matchedPct": 95.2,
     "matchedByRefPct": 95.2,
     "realRoofShapePct": 88.5,
+    "roofColourPct": 93.5,
     "avgConfidence": 0.73,
     "shapes": {
       "flat": 1918,
@@ -14,7 +15,7 @@
       "complex": 352,
       "skillion": 116
     },
-    "processingS": 539.2
+    "processingS": 7.5
   },
   "utrecht-centre": {
     "tiles": 14,
@@ -22,6 +23,7 @@
     "matchedPct": 93.9,
     "matchedByRefPct": 93.8,
     "realRoofShapePct": 84.6,
+    "roofColourPct": 87.7,
     "avgConfidence": 0.74,
     "shapes": {
       "flat": 2563,
@@ -31,6 +33,6 @@
       "hipped": 569,
       "mansard": 140
     },
-    "processingS": 747.3
+    "processingS": 19
   }
 }

@@ -40,9 +40,14 @@ On the NAS: `docker compose run --rm pipeline npm run run-all` (see `docker-comp
 2. **Match** – OSM `ref:bag` = BAG pand id (≈ 99 % in Amsterdam); otherwise footprint overlap ≥ 70 % / 50 %.
 3. **Roof shape** – LoD2.2 roof faces (3DBAG's azimuth + slope per face, plan area) → flat / gabled / hipped /
    mansard / skillion / complex, ridge direction (RD grid → true bearing), eave and ridge height.
-4. **Export** – per world tile JSON + index + `docs/v1/metrics.json`.
+4. **Roof colour** (P3) – PDOK aerial photo pixels inside the footprint (shrunk 1 m), shadows and vegetation dropped,
+   Lab median, snapped to the game's 16-tone roof palette; `roofColor` + `roofColorConfidence` per building
+   (`RP_AERIAL=0` skips it).
+5. **Export** – per world tile JSON + index + `docs/v1/metrics.json`.
 
-Not yet (later milestones): roof colours from aerial photos (P3), facade/greenery rules and Stockholm (P4), report +
+`scripts/flat-check.ts` makes an aerial mosaic of roofs classified flat (used to check the flat rule).
+
+Not yet (later milestones): facade/greenery rules and Stockholm (P4), report +
 nightly job (P5).
 
 ## Quality report

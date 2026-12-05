@@ -1,4 +1,5 @@
 // One world tile: fetch (cached) → match → classify → enrichment records keyed by the game's OSM building id.
+import { castOf, correctedColour, roofColour, type RoofColour } from "./aerial";
 import { fetchBag, type BagBuilding } from "./bag3d";
 import { cached } from "./cache";
 import { matchBuildings } from "./match";
@@ -15,10 +16,13 @@ export interface BuildingEnrichment {
   eaveHeightM?: number;
   ridgeHeightM?: number;
   yearBuilt?: number;
-  /** 0–1. The game only uses records ≥ 0.5. */
+  /** Roof colour from aerial photos, snapped to the game's roof palette (P3). */
+  roofColor?: string;
+  roofColorConfidence?: number;
+  /** 0–1 for the roof shape. The game only uses shapes ≥ 0.5. */
   confidence: number;
 }
-export interface TileStats { tile: string; osm: number; matchedRef: number; matchedOverlap: number; shapes: Record<string, number>; withShape: number; avgConfidence: number; ms: number }
+export interface TileStats { tile: string; osm: number; matchedRef: number; matchedOverlap: number; shapes: Record<string, number>; withShape: number; withColour: number; avgConfidence: number; ms: number }
 
 const MARGIN_DEG = 0.0004; // ~30–45 m: buildings straddling the tile edge are still fetched whole
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -39,7 +43,8 @@ export async function buildTile(t: WorldTile, log: (s: string) => void = () => {
   const { matches } = matchBuildings(osm, bag);
   const buildings: Record<string, BuildingEnrichment> = {};
   const shapes: Record<string, number> = {};
-  let confSum = 0, withShape = 0;
+  let confSum = 0, withShape = 0, withColour = 0;
+  const cols: { rec: BuildingEnrichment; col: RoofColour; flat: boolean }[] = [];
   for (const m of matches) {
     const b = m.bag;
     const roof = classifyRoof(b.faces, b.ground);
@@ -51,14 +56,21 @@ export async function buildTile(t: WorldTile, log: (s: string) => void = () => {
     if (roof.eaveM !== undefined && roof.eaveM > 0) rec.eaveHeightM = r1(roof.eaveM);
     if (roof.ridgeM !== undefined && roof.ridgeM > 0) rec.ridgeHeightM = r1(roof.ridgeM);
     if (b.year && b.year > 1000 && b.year < 2100) rec.yearBuilt = b.year;
+    if (process.env.RP_AERIAL !== "0") {
+      const col = await roofColour(b.footprint);
+      if (col && col.confidence >= 0.4) cols.push({ rec, col, flat: roof.shape === "flat" });
+    }
     buildings[m.osm.id] = rec;
     shapes[roof.shape] = (shapes[roof.shape] ?? 0) + 1;
     if (roof.shape !== "complex") withShape++;
     confSum += conf;
   }
+  // white balance per tile from its flat roofs, then snap (see aerial.ts)
+  const cast = castOf(cols.filter((c) => c.flat).map((c) => c.col.lab));
+  for (const { rec, col } of cols) { rec.roofColor = correctedColour(col.lab, cast); rec.roofColorConfidence = col.confidence; withColour++; }
   const stats: TileStats = {
     tile: t.id, osm: osm.length, matchedRef: matches.filter((m) => m.how === "ref").length, matchedOverlap: matches.filter((m) => m.how === "overlap").length,
-    shapes, withShape, avgConfidence: matches.length ? Math.round((confSum / matches.length) * 100) / 100 : 0, ms: Date.now() - t0,
+    shapes, withShape, withColour, avgConfidence: matches.length ? Math.round((confSum / matches.length) * 100) / 100 : 0, ms: Date.now() - t0,
   };
   return { buildings, stats };
 }
