@@ -1,0 +1,7 @@
+# On the NAS: docker compose run --rm pipeline npm run run-all -- amsterdam-canals utrecht-centre
+services:
+  pipeline:
+    build: .
+    volumes:
+      - ./cache:/app/cache
+      - ./docs:/app/docs

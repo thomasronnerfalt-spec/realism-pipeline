@@ -1,0 +1,20 @@
+{
+  "name": "realism-pipeline",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Enriches OpenStreetMap buildings with open 3D/aerial data for Not on my street: Alien Invasion.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "fetch": "tsx src/cli.ts fetch",
+    "build": "tsx src/cli.ts build",
+    "run-all": "tsx src/cli.ts all"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { gridConvergence, rdToWgs, wgsToRd } from "../src/rd";
+import { classifyRoof } from "../src/roof";
+import type { RoofFace } from "../src/bag3d";
+import { coveredShare, matchBuildings } from "../src/match";
+import { normBagId } from "../src/osm";
+import { tileAt } from "../src/worldTiles";
+import { tilesForArea } from "../src/cli";
+
+const face = (az: number, slope: number, area: number, zmin = 10, zmax = 14): RoofFace => ({ az, slope, area, zmin, zmax });
+
+describe("RD ↔ WGS84", () => {
+  it("Amersfoort origin and the Dam in Amsterdam", () => {
+    const o = rdToWgs(155000, 463000);
+    expect(o.lat).toBeCloseTo(52.15517, 4);
+    expect(o.lon).toBeCloseTo(5.38721, 4);
+    const dam = wgsToRd(52.37305, 4.89297);
+    expect(Math.abs(dam.x - 121400)).toBeLessThan(60);
+    expect(Math.abs(dam.y - 487400)).toBeLessThan(60);
+  });
+  it("round trip within a metre; grid convergence is small", () => {
+    const p = wgsToRd(52.09, 5.12), q = rdToWgs(p.x, p.y);
+    expect(Math.abs(q.lat - 52.09) * 111320).toBeLessThan(1);
+    expect(Math.abs(q.lon - 5.12) * 68000).toBeLessThan(1);
+    expect(Math.abs(gridConvergence(121000, 487000))).toBeLessThan(1);
+  });
+});
+
+describe("roof classification", () => {
+  it("flat, gabled (with ridge direction), hipped, mansard, skillion", () => {
+    expect(classifyRoof([face(0, 1, 100)], 0).shape).toBe("flat");
+    const g = classifyRoof([face(90, 40, 50, 8, 13), face(270, 40, 48, 8, 13), face(0, 2, 5)], 0);
+    expect(g.shape).toBe("gabled");
+    expect(g.ridgeGrid).toBeCloseTo(0, 0); // slopes face east/west → north–south ridge
+    expect(g.eaveM).toBe(8);
+    expect(g.ridgeM).toBe(13); // from the sloped faces only
+    const g2 = classifyRoof([face(5, 35, 50), face(185, 35, 50)], 0);
+    expect(g2.ridgeGrid).toBeCloseTo(95, 0);
+    expect(classifyRoof([face(0, 30, 40), face(180, 30, 40), face(90, 30, 12), face(270, 30, 12)], 0).shape).toBe("hipped");
+    expect(classifyRoof([face(0, 70, 30), face(180, 70, 30), face(0, 25, 30), face(180, 25, 30)], 0).shape).toBe("mansard");
+    expect(classifyRoof([face(90, 20, 80)], 0).shape).toBe("skillion");
+  });
+  it("lots of small faces in all directions → complex, low clarity", () => {
+    const r = classifyRoof([face(10, 30, 10), face(100, 30, 30), face(190, 30, 5), face(280, 30, 3), face(45, 2, 60)], 0);
+    expect(["complex", "hipped"]).toContain(r.shape);
+    expect(r.clarity).toBeLessThan(0.6);
+  });
+});
+
+describe("matching", () => {
+  it("ref:bag ids normalise; overlap sampling", () => {
+    expect(normBagId("0363100012164992")).toBe("363100012164992");
+    expect(normBagId("NL.IMBAG.Pand.0363100012164992")).toBe("363100012164992");
+    const sq = (x: number, y: number, s: number): [number, number][] => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+    expect(coveredShare(sq(0, 0, 10), sq(0, 0, 10))).toBeCloseTo(1, 1);
+    expect(coveredShare(sq(0, 0, 10), sq(5, 0, 10))).toBeCloseTo(0.5, 1);
+  });
+  it("matches by id first, then by footprint", () => {
+    const p = wgsToRd(52.374, 4.882);
+    const fp: [number, number][] = [[p.x, p.y], [p.x + 10, p.y], [p.x + 10, p.y + 10], [p.x, p.y + 10]];
+    const bag = [{ id: "1", footprint: fp, faces: [face(0, 30, 10)], quality: true, ground: 0 }, { id: "2", footprint: fp.map(([x, y]) => [x + 50, y] as [number, number]), faces: [face(0, 30, 10)], quality: true, ground: 0 }];
+    const ring = (dx: number): [number, number][] => fp.map(([x, y]) => { const w = rdToWgs(x + dx, y); return [w.lat, w.lon]; });
+    const { matches, unmatched } = matchBuildings([{ id: "w1", tags: { "ref:bag": "0000001" }, ring: ring(500) }, { id: "w2", tags: {}, ring: ring(50) }, { id: "w3", tags: {}, ring: ring(300) }], bag);
+    expect(matches.map((m) => [m.osm.id, m.bag.id, m.how])).toEqual([["w1", "1", "ref"], ["w2", "2", "overlap"]]);
+    expect(unmatched.map((u) => u.id)).toEqual(["w3"]);
+  });
+});
+
+describe("world tiles", () => {
+  it("ids are identical to the game's (values pinned from Zip-Code-Zero/src/mapgen/worldTiles.ts)", () => {
+    expect(tileAt(52.374, 4.882).id).toBe("t39622_31412");
+    expect(tileAt(52.091, 5.12).id).toBe("t39543_31654");
+    expect(tileAt(59.3251, 18.0706).id).toBe("t41557_28120");
+    expect(tileAt(-33.86, 151.2).id).toBe("t15623_76539");
+  });
+  it("an area of radius 500 m covers a 3×3–4×4 block of tiles", () => {
+    const n = tilesForArea({ name: "x", region: "nl", lat: 52.374, lon: 4.885, radiusM: 500 }).length;
+    expect(n).toBeGreaterThanOrEqual(9);
+    expect(n).toBeLessThanOrEqual(16);
+  });
+});

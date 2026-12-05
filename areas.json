@@ -1,0 +1,14 @@
+[
+  { "name": "amsterdam-canals", "region": "nl", "lat": 52.3740, "lon": 4.8850, "radiusM": 500 },
+  { "name": "utrecht-centre", "region": "nl", "lat": 52.0910, "lon": 5.1200, "radiusM": 500 },
+  { "name": "amsterdam-zuid", "region": "nl-later", "lat": 52.3500, "lon": 4.8750, "radiusM": 500 },
+  { "name": "rotterdam-centre", "region": "nl-later", "lat": 51.9200, "lon": 4.4800, "radiusM": 500 },
+  { "name": "leidsche-rijn", "region": "nl-later", "lat": 52.0950, "lon": 5.0500, "radiusM": 500 },
+  { "name": "giethoorn", "region": "nl-later", "lat": 52.7400, "lon": 6.0770, "radiusM": 500 },
+  { "name": "sodermalm", "region": "se", "lat": 59.3165, "lon": 18.0718, "radiusM": 500 },
+  { "name": "gamla-stan", "region": "se", "lat": 59.3251, "lon": 18.0706, "radiusM": 400 },
+  { "name": "ostermalm", "region": "se", "lat": 59.3380, "lon": 18.0820, "radiusM": 500 },
+  { "name": "hammarby-sjostad", "region": "se", "lat": 59.3040, "lon": 18.1020, "radiusM": 500 },
+  { "name": "danderyd", "region": "se", "lat": 59.4029, "lon": 18.0267, "radiusM": 500 },
+  { "name": "tensta", "region": "se", "lat": 59.3940, "lon": 17.9020, "radiusM": 500 }
+]
