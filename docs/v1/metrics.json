@@ -15,7 +15,8 @@
       "complex": 352,
       "skillion": 116
     },
-    "processingS": 7.5
+    "greenAvg": 0.25,
+    "processingS": 8.1
   },
   "utrecht-centre": {
     "tiles": 14,
@@ -33,6 +34,79 @@
       "hipped": 569,
       "mansard": 140
     },
-    "processingS": 19
+    "greenAvg": 0.26,
+    "processingS": 19.8
+  },
+  "sodermalm": {
+    "tiles": 14,
+    "buildings": 2041,
+    "matchedPct": 0,
+    "matchedByRefPct": 0,
+    "realRoofShapePct": 0,
+    "roofColourPct": 0,
+    "avgConfidence": 0,
+    "shapes": {},
+    "greenAvg": 0.13,
+    "processingS": 592.8
+  },
+  "gamla-stan": {
+    "tiles": 9,
+    "buildings": 1009,
+    "matchedPct": 0,
+    "matchedByRefPct": 0,
+    "realRoofShapePct": 0,
+    "roofColourPct": 0,
+    "avgConfidence": 0,
+    "shapes": {},
+    "greenAvg": 0.08,
+    "processingS": 183.1
+  },
+  "ostermalm": {
+    "tiles": 13,
+    "buildings": 2109,
+    "matchedPct": 0,
+    "matchedByRefPct": 0,
+    "realRoofShapePct": 0,
+    "roofColourPct": 0,
+    "avgConfidence": 0,
+    "shapes": {},
+    "greenAvg": 0.21,
+    "processingS": 584.1
+  },
+  "hammarby-sjostad": {
+    "tiles": 12,
+    "buildings": 669,
+    "matchedPct": 0,
+    "matchedByRefPct": 0,
+    "realRoofShapePct": 0,
+    "roofColourPct": 0,
+    "avgConfidence": 0,
+    "shapes": {},
+    "greenAvg": 0.33,
+    "processingS": 451.2
+  },
+  "danderyd": {
+    "tiles": 16,
+    "buildings": 1897,
+    "matchedPct": 0,
+    "matchedByRefPct": 0,
+    "realRoofShapePct": 0,
+    "roofColourPct": 0,
+    "avgConfidence": 0,
+    "shapes": {},
+    "greenAvg": 0.71,
+    "processingS": 651.4
+  },
+  "tensta": {
+    "tiles": 10,
+    "buildings": 683,
+    "matchedPct": 0,
+    "matchedByRefPct": 0,
+    "realRoofShapePct": 0,
+    "roofColourPct": 0,
+    "avgConfidence": 0,
+    "shapes": {},
+    "greenAvg": 0.51,
+    "processingS": 401.5
   }
 }

@@ -4,16 +4,17 @@
 // Output: docs/v1/tiles/<tileId>.json + docs/v1/index.json (served by GitHub Pages), docs/v1/metrics.json.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import areas from "../areas.json";
-import { buildTile, type TileStats } from "./build";
+import { buildTile, buildTileSe, type TileStats } from "./build";
 import { tileAt, tileByIndex, type WorldTile } from "./worldTiles";
 
 export const FORMAT = 1;
 const OUT = process.env.RP_OUT ?? "docs/v1";
-export const ATTRIBUTION = [
-  "Map data © OpenStreetMap contributors (ODbL)",
-  "3D building data © 3DBAG by tudelft3d and 3DGI (CC BY 4.0)",
-  "Aerial photos © Beeldmateriaal.nl (CC BY 4.0)",
-];
+const OSM_CREDIT = "Map data © OpenStreetMap contributors (ODbL)";
+export const ATTRIBUTION_BY_REGION: Record<string, string[]> = {
+  nl: [OSM_CREDIT, "3D building data © 3DBAG by tudelft3d and 3DGI (CC BY 4.0)", "Aerial photos © Beeldmateriaal.nl (CC BY 4.0)"],
+  se: [OSM_CREDIT, "Aerial photos © Lantmäteriet (CC BY 4.0)"],
+};
+export const ATTRIBUTION = [...new Set(Object.values(ATTRIBUTION_BY_REGION).flat())];
 
 interface Area { name: string; region: string; lat: number; lon: number; radiusM: number }
 
@@ -31,7 +32,7 @@ export function tilesForArea(a: Area): WorldTile[] {
 
 async function main() {
   const [cmd = "all", ...names] = process.argv.slice(2);
-  const pick = (areas as Area[]).filter((a) => (names.length ? names.includes(a.name) : a.region === "nl"));
+  const pick = (areas as Area[]).filter((a) => (names.length ? names.includes(a.name) : a.region === "nl" || a.region === "se"));
   if (!pick.length) throw new Error(`no such area: ${names.join(", ")} (see areas.json)`);
   mkdirSync(`${OUT}/tiles`, { recursive: true });
   const indexFile = `${OUT}/index.json`, metricsFile = `${OUT}/metrics.json`;
@@ -42,12 +43,13 @@ async function main() {
     console.log(`${a.name}: ${tiles.length} tiles`);
     const stats: TileStats[] = [];
     for (const t of tiles) {
-      const { buildings, stats: s } = await buildTile(t, (m) => process.stdout.write(m + "\r"));
+      const se = a.region === "se";
+      const { buildings, green, stats: s } = se ? await buildTileSe(t) : await buildTile(t, (m) => process.stdout.write(m + "\r"));
       stats.push(s);
       if (cmd === "fetch") continue;
-      writeFileSync(`${OUT}/tiles/${t.id}.json`, JSON.stringify({ format: FORMAT, tile: t.id, attribution: ATTRIBUTION, buildings }));
+      writeFileSync(`${OUT}/tiles/${t.id}.json`, JSON.stringify({ format: FORMAT, tile: t.id, attribution: ATTRIBUTION_BY_REGION[se ? "se" : "nl"], ...(green !== undefined ? { green } : {}), buildings }));
       if (!index.tiles.includes(t.id)) index.tiles.push(t.id);
-      console.log(`  ${t.id}: ${s.osm} OSM, matched ${s.matchedRef}+${s.matchedOverlap}, shapes ${JSON.stringify(s.shapes)}, colours ${s.withColour}, conf ${s.avgConfidence}, ${s.ms} ms`);
+      console.log(`  ${t.id}: ${s.osm} OSM, matched ${s.matchedRef}+${s.matchedOverlap}, shapes ${JSON.stringify(s.shapes)}, colours ${s.withColour}, green ${s.green ?? "–"}, conf ${s.avgConfidence}, ${s.ms} ms`);
     }
     const sum = (k: "osm" | "matchedRef" | "matchedOverlap" | "withShape" | "withColour" | "ms") => stats.reduce((x, s) => x + s[k], 0);
     const matched = sum("matchedRef") + sum("matchedOverlap");
@@ -55,6 +57,7 @@ async function main() {
       tiles: tiles.length, buildings: sum("osm"), matchedPct: pct(matched, sum("osm")), matchedByRefPct: pct(sum("matchedRef"), sum("osm")),
       realRoofShapePct: pct(sum("withShape"), sum("osm")), roofColourPct: pct(sum("withColour"), sum("osm")), avgConfidence: Math.round((stats.reduce((x, s) => x + s.avgConfidence * (s.matchedRef + s.matchedOverlap), 0) / Math.max(1, matched)) * 100) / 100,
       shapes: stats.reduce((acc, s) => { for (const [k, v] of Object.entries(s.shapes)) acc[k] = (acc[k] ?? 0) + v; return acc; }, {} as Record<string, number>),
+      greenAvg: avg(stats.map((s) => s.green)),
       processingS: Math.round(sum("ms") / 100) / 10,
     };
     console.log(`${a.name}:`, JSON.stringify(metrics[a.name]));
@@ -65,6 +68,7 @@ async function main() {
     writeFileSync(metricsFile, JSON.stringify(metrics, null, 2));
   }
 }
+const avg = (v: (number | undefined)[]) => { const w = v.filter((x): x is number => x !== undefined); return w.length ? Math.round((w.reduce((a, b) => a + b, 0) / w.length) * 100) / 100 : null; };
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 
 if (process.argv[1]?.endsWith("cli.ts")) main().catch((e) => { console.error(e); process.exit(1); });

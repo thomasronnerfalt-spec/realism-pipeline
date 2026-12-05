@@ -1,4 +1,5 @@
 // One world tile: fetch (cached) → match → classify → enrichment records keyed by the game's OSM building id.
+import { greenOfTile, lmSampler, pdokSampler } from "./green";
 import { castOf, correctedColour, roofColour, type RoofColour } from "./aerial";
 import { fetchBag, type BagBuilding } from "./bag3d";
 import { cached } from "./cache";
@@ -22,12 +23,15 @@ export interface BuildingEnrichment {
   /** 0–1 for the roof shape. The game only uses shapes ≥ 0.5. */
   confidence: number;
 }
-export interface TileStats { tile: string; osm: number; matchedRef: number; matchedOverlap: number; shapes: Record<string, number>; withShape: number; withColour: number; avgConfidence: number; ms: number }
+export interface TileStats { tile: string; osm: number; matchedRef: number; matchedOverlap: number; shapes: Record<string, number>; withShape: number; withColour: number; avgConfidence: number; green?: number; ms: number }
 
 const MARGIN_DEG = 0.0004; // ~30–45 m: buildings straddling the tile edge are still fetched whole
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-export async function buildTile(t: WorldTile, log: (s: string) => void = () => {}): Promise<{ buildings: Record<string, BuildingEnrichment>; stats: TileStats }> {
+export interface TileResult { buildings: Record<string, BuildingEnrichment>; green?: number; stats: TileStats }
+
+/** Netherlands: 3DBAG roofs + PDOK roof colours + greenery. */
+export async function buildTile(t: WorldTile, log: (s: string) => void = () => {}): Promise<TileResult> {
   const t0 = Date.now();
   const box = { south: t.south - MARGIN_DEG, north: t.north + MARGIN_DEG, west: t.west - MARGIN_DEG * 1.6, east: t.east + MARGIN_DEG * 1.6 };
   const osmAll = await cached<OsmBuilding[]>(`osm/v1/${t.id}`, () => fetchOsmBuildings(box));
@@ -68,9 +72,22 @@ export async function buildTile(t: WorldTile, log: (s: string) => void = () => {
   // white balance per tile from its flat roofs, then snap (see aerial.ts)
   const cast = castOf(cols.filter((c) => c.flat).map((c) => c.col.lab));
   for (const { rec, col } of cols) { rec.roofColor = correctedColour(col.lab, cast); rec.roofColorConfidence = col.confidence; withColour++; }
+  const green = process.env.RP_AERIAL !== "0" ? (await greenOfTile(t, osmAll, pdokSampler, "pdok"))?.green : undefined;
   const stats: TileStats = {
-    tile: t.id, osm: osm.length, matchedRef: matches.filter((m) => m.how === "ref").length, matchedOverlap: matches.filter((m) => m.how === "overlap").length,
+    green, tile: t.id, osm: osm.length, matchedRef: matches.filter((m) => m.how === "ref").length, matchedOverlap: matches.filter((m) => m.how === "overlap").length,
     shapes, withShape, withColour, avgConfidence: matches.length ? Math.round((confSum / matches.length) * 100) / 100 : 0, ms: Date.now() - t0,
   };
-  return { buildings, stats };
+  return { buildings, green, stats };
+}
+
+/** Sweden (P4): no open per-building 3D data or sharp orthophotos without a login, so only the tile's greenery
+ *  from Lantmäteriet's public orthophoto overviews. OSM building ids are still fetched to mask out roofs. */
+export async function buildTileSe(t: WorldTile): Promise<TileResult & { photoYear?: number }> {
+  const t0 = Date.now();
+  const box = { south: t.south - MARGIN_DEG, north: t.north + MARGIN_DEG, west: t.west - MARGIN_DEG * 1.6, east: t.east + MARGIN_DEG * 1.6 };
+  const osmAll = await cached<OsmBuilding[]>(`osm/v1/${t.id}`, () => fetchOsmBuildings(box));
+  const lm = await lmSampler(t);
+  const green = lm ? (await greenOfTile(t, osmAll, lm.sample, "lm"))?.green : undefined;
+  const stats: TileStats = { tile: t.id, osm: osmAll.length, matchedRef: 0, matchedOverlap: 0, shapes: {}, withShape: 0, withColour: 0, avgConfidence: 0, green, ms: Date.now() - t0 };
+  return { buildings: {}, green, stats, photoYear: lm?.year };
 }

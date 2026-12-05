@@ -38,3 +38,20 @@
   doubtful ones (10–30 % sloped area, large and small, in `docs/report/img/flat-check-*.png`) shows they really are
   flat: big blocks, and canal houses whose narrow pitched/mansard front is a small part of a flat roof behind. The
   < 30 % rule stays; such a front is too small to model as its own roof in the game.
+
+## P4 – greenery, facade rules, Stockholm (2026-12-05)
+
+- **Stockholm gets greenery only.** Every open Swedish source with real per-building value needs a login or has no
+  stated licence: Lantmäteriet's orthophotos, laser/surface model and buildings are CC BY 4.0 (HVD) but download
+  needs a Geotorget account (401 without one); Stockholms stad's 8 cm orthophoto WMS is public and tagged "Öppen
+  data" but its metadata names no licence. OSM in Stockholm has almost no build years (2 % of buildings in
+  Södermalm), so there is no year-based rule either. The 10 m public overview images of Lantmäteriet's CC BY 4.0
+  orthophotos are too coarse for roofs (a Södermalm roof strip is ~1 px) but fine for a green share.
+  **Owner decision needed** for real Stockholm roofs/heights: a free Geotorget account for the NAS.
+- **Greenery = vegetation share of open ground per tile**, not tree positions: trees are gameplay cover in the game,
+  and the enrichment stays render-only. The game uses it for the ground tint and low grass tufts/flowers.
+- **Per-source vegetation thresholds** (ExG and Lab a*): PDOK has a green cast, the overviews are dull; calibrated by
+  eye on `docs/report/img/green-check.png` (Jordaan canals' trees, Vondelpark, Danderyd gardens, Tensta, Gamla stan).
+  The NL and SE values are each consistent within their source, not perfectly comparable across sources.
+- **Facade rules stay in the game** (see P2): the pipeline delivers the build year; the game's Dutch city pack gives
+  buildings from 1965 on a post-war look and the Dutch villa pack picks eras by year (P3). No style ids in the data.

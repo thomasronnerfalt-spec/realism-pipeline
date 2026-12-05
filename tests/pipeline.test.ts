@@ -107,3 +107,26 @@ describe("aerial white balance", () => {
     expect(castOf(flats.slice(0, 5))).toEqual([0, 0]);
   });
 });
+
+describe("SWEREF 99 TM", () => {
+  it("matches a Lantmäteriet STAC item corner (proj:bbox vs WGS84 geometry) and round-trips", async () => {
+    const { wgsToSweref, swerefToWgs } = await import("../src/sweref");
+    const p = wgsToSweref(59.300041817786536, 18.07348524800593);
+    expect(Math.abs(p.x - 675000)).toBeLessThan(0.5);
+    expect(Math.abs(p.y - 6577500)).toBeLessThan(0.5);
+    const q = swerefToWgs(p.x, p.y);
+    expect(q.lat).toBeCloseTo(59.300041817786536, 7);
+    expect(q.lon).toBeCloseTo(18.07348524800593, 7);
+  });
+});
+
+describe("greenery", () => {
+  it("classifies vegetation per image source", async () => {
+    const { isVegetation } = await import("../src/green");
+    expect(isVegetation([70, 105, 60], "pdok")).toBe(true); // sunlit tree crown
+    expect(isVegetation([92, 102, 96], "pdok")).toBe(false); // grey roof with the PDOK green cast
+    expect(isVegetation([60, 72, 58], "lm")).toBe(true); // 10 m blur of gardens
+    expect(isVegetation([54, 61, 65], "lm")).toBe(false); // street/roof blend
+    expect(isVegetation([36, 45, 54], "lm")).toBe(false); // water
+  });
+});

@@ -43,11 +43,14 @@ On the NAS: `docker compose run --rm pipeline npm run run-all` (see `docker-comp
 4. **Roof colour** (P3) – PDOK aerial photo pixels inside the footprint (shrunk 1 m), shadows and vegetation dropped,
    Lab median, snapped to the game's 16-tone roof palette; `roofColor` + `roofColorConfidence` per building
    (`RP_AERIAL=0` skips it).
-5. **Export** – per world tile JSON + index + `docs/v1/metrics.json`.
+5. **Greenery** (P4) – share of open (non-building) ground that is vegetation, sampled on a 10 m grid: PDOK photos in
+   the Netherlands, Lantmäteriet's public 10 m orthophoto overviews in Sweden. Per tile: `green` (0–1).
+6. **Sweden** (P4) – areas with region `se` get greenery only (no open per-building data without a login).
+7. **Export** – per world tile JSON + index + `docs/v1/metrics.json`.
 
 `scripts/flat-check.ts` makes an aerial mosaic of roofs classified flat (used to check the flat rule).
 
-Not yet (later milestones): facade/greenery rules and Stockholm (P4), report +
+Not yet (later milestones): report +
 nightly job (P5).
 
 ## Quality report
