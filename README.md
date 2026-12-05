@@ -47,7 +47,7 @@ nightly job (P5).
 
 ## Quality report
 
-`report/index.html` – the game rendered plain vs enriched, same camera, per pilot place (made by the game repo's
+`docs/report/index.html` (on Pages: `/realism-pipeline/report/`) – the game rendered plain vs enriched, same camera, per pilot place (made by the game repo's
 `scripts/dev/enrich-compare.ts`), plus the metrics.
 
 ## Licences
